@@ -1,0 +1,261 @@
+% Enables parallelization I think? I am not sure have to recheck
+#pragma -width 4096 -id "$" 
+
+tokens
+    space  "[ \t]+"
+    id  "[$\u][$\i]*"
+    number  "\d[\d_]*[lL]?"  % DecimalIntegerLiteral | OctalIntegerLiteral
+          | "\d[\d_]*.[\d_]*([eE][+-]?\d[\d_]*)?[fFdD]?"  % DecimalFloatingPointLiteral
+          | ".\d[\d_]*([eE][+-]?\d[\d_]*)?[fFdD]?"  % DecimalFloatingPointLiteral (cont.'d)
+          | "\d[\d_]*[eE][+-]?\d[\d_]*[fFdD]?"  % DecimalFloatingPointLiteral (cont.'d)
+          | "\d[\d_]*([eE][+-]?\d[\d_]*)?[fFdD]"  % DecimalFloatingPointLiteral (cont.'d)
+          | "0[xX][\dabcdefABCDEF][\d_abcdefABCDEF]*.[pP][+-]?\d[\d_]*[fFdD]?"  % HexadecimalFloatingPointLiteral
+          | "0[xX][\d_abcdefABCDEF]*.[\dabcdefABCDEF][\d_abcdefABCDEF]*[pP][+-]?\d[\d_]*[fFdD]?"  % HexadecimalFloatingPointLiteral (cont.'d)
+          | "0[xX][\dabcdefABCDEF][\d_abcdefABCDEF]*([pP][+-]?\d+)?[lLfFdD]?"  % HexIntegerLiteral | HexadecimalFloatingPointLiteral (cont.'d)
+end tokens
+
+comments
+    '//
+end comments
+
+% syntax of Java Bytecode
+
+define program
+    [class_file]
+end define 
+
+define class_file
+    [file_header]
+    [class]
+end define
+
+% Compiled from "34681.java"
+define file_header
+    'Compiled 'from [file_name] [NL]
+end define
+
+define file_name
+    [stringlit]
+end define
+
+% class _34681.GenClss extends _34681.StubClass.StubClass {
+%   ...
+% }
+define class 
+    [class_header] [class_body]
+end define
+
+define class_header
+    [opt final] [class_level_datatype] [class_name] [space_name] [extends_clause*]
+    | [opt abstract] [class_level_datatype] [class_name] [space_name] [extends_clause*]
+end define
+
+define class_level_datatype
+    'class
+    | 'interface
+end define
+
+define space_name
+    [opt number] [opt id]
+end define
+
+define final
+    'final
+end define
+
+define abstract
+    'abstract
+end define
+
+define extends_clause
+    'extends [class_name]
+    | 'extends [enum_name]
+end define
+
+define enum_name
+    [id] [dot_id*] '< [id] [dot_id*] '>
+end define
+
+define class_name
+    [id] [dot_id*]
+end define
+
+define dot_id
+    '. [id]
+end define
+
+% public _101.AlbumDownloader(java.lang.Object, java.lang.Object);
+%    Code:
+%       ...
+define class_body
+    '{ [NL][IN] 
+        [static_variable*]
+        [method*] 
+        [opt static_block]
+    [EX] '} [NL]
+end define
+
+define static_block
+    'static '{ '} ';
+    [static_method_code]
+end define
+
+define static_method_code
+    'Code: [NL][IN]
+        [method_instructions] [EX]
+    | [NL]
+end define
+
+define static_variable
+    [opt access_modifier] 'static [opt method_modifier] [return_value] [method_name] [repeat array_brackets] ';
+end define
+
+define method
+        [method_header] 
+        [method_code]
+end define
+
+define method_header
+    [repeat method_modifier] [opt return_value] [opt method_name_number] [opt method_prefix] [method_name] [space_name] [method_parameters] [throws?] '; [NL]
+end define
+
+% public, protected, private, static, abstract, final, native, synchronized, transient, volatile, strictfp, default ...
+define method_modifier
+    [id]
+end define
+
+% private java.lang.Object >>>_jspx_meth_html_005flink<<< 005f0_localFunction1(java.lang.Object);
+define method_prefix
+    [name]
+end define
+
+define return_value
+    [id] [dot_id*]
+end define
+
+define method_name_number
+    [number]
+end define
+
+define method_name
+    [name]
+end define
+
+define method_parameters
+    '( [method_parameter,] ')
+end define
+
+define method_parameter
+    [name]
+    | [name] '...
+end define
+
+define throws
+    'throws [name,+]
+end define
+
+define method_code
+    'Code: [NL][IN]
+        [method_instructions] [EX]
+    | [NL]
+end define
+
+% 0: aload_0
+% 1: invokespecial #1                  // Method _34681/StubClass/StubClass."<init>":()V
+% 4: return
+define method_instructions
+    [jvm_instruction*] [opt exception_table]
+end define
+
+define jvm_instruction
+    [jvm_address] ': [jvm_opcode] [jvm_operand*] [NL]
+    | [lookup_switch] [NL]
+    | [tableswitch] [NL]
+end define
+
+define lookup_switch
+    [jvm_address] ': 'lookupswitch '{ [NL]
+    [IN]    [repeat switch_cases] [NL] [EX]
+    '}
+end define
+
+define tableswitch
+    [jvm_address] ': 'tableswitch '{ [NL]
+    [IN]    [repeat switch_cases] [NL] [EX]
+    '}
+end define
+
+define switch_cases
+    [opt minus] [number] ': [opt minus] [number] [NL]
+    | 'default ': [number] [NL]
+end define
+
+define minus
+    '-
+end define
+
+define jvm_address
+    [number]
+end define
+
+define jvm_opcode
+    [id]
+end define
+
+define underline_id
+    '_ [id]
+end define
+
+define jvm_operand
+        '# [number] [opt number_comma]
+    |   [number] [opt number_comma] 
+    | '- [number]
+end define
+
+define number_comma
+    ', [number]
+end define
+
+
+define exception_table
+    'Exception 'table: [first_row] [repeat row] [NL] [NL]
+end define
+
+define first_row
+    'from 'to 'target 'type
+end define
+
+define row
+    [number] [number] [number] [exception_type]
+end define
+
+define object_type
+    [id]
+end define
+
+define exception_type
+    'Class [id] [slash_id*] [opt number]
+    | 'any
+end define
+
+define slash_id
+    '/ [id]
+end define
+
+define command
+    [id]
+end define
+
+define name
+    [id] [dot_id*] [repeat array_brackets]
+end define
+
+define array_brackets
+    '[ ']
+end define
+
+define access_modifier
+    'public
+    | 'protected
+    | 'private
+end define
